@@ -74,23 +74,25 @@ export type ColorTokens = {
   pageTileLine: string;
 };
 
+// Mobile dark is a true AMOLED palette: the base surface is pure black so pixels
+// switch off on OLED, with elevation carried by near-black layers instead of grey.
 export const darkTokens = {
-  background: "#141414",
-  dialog: "#1E1E1E",
+  background: "#000000",
+  dialog: "#0A0A0A",
   foreground: "#FFFFFF",
-  card: "#202020",
+  card: "#111111",
   cardForeground: "#FFFFFF",
-  popover: "#202020",
+  popover: "#111111",
   popoverForeground: "#FFFFFF",
-  glassFill: "#2C2C2E",
+  glassFill: "#171718",
   glassStroke: "#FCFCFC26",
   primary: "#FFFFFF",
   primaryForeground: "#000000",
   secondary: "#7676803D",
   secondaryForeground: "#FFFFFF",
-  chatUser: "#5C5C5C",
+  chatUser: "#2C2C30",
   chatUserForeground: "#FFFFFF",
-  muted: "#202020",
+  muted: "#111111",
   mutedForeground: "#EBEBF599",
   faintForeground: "#EBEBF573",
   accent: "#78788052",
@@ -99,12 +101,12 @@ export const darkTokens = {
   destructiveFill: "#E5484D",
   destructiveForeground: "#FFFFFF",
   border: "#FCFCFC14",
-  input: "#54545899",
+  input: "#3A3A3C99",
   ring: "#3B82F6",
-  sidebar: "#1E1E1E",
+  sidebar: "#050505",
   sidebarForeground: "#FFFFFF",
   sidebarBorder: "#FCFCFC14",
-  sidebarAccent: "#2B2B2E",
+  sidebarAccent: "#17171A",
   sidebarAccentForeground: "#FFFFFF",
   link: "#459FFE",
   faviconPlate: "#FFFFFF",
@@ -113,8 +115,8 @@ export const darkTokens = {
   statusWorking: "#459FFE",
   unread: "#006CEB",
   workingDot: "#3FA266",
-  overlay: "rgba(0, 0, 0, 0.28)",
-  scrollbar: "#1E2026",
+  overlay: "rgba(0, 0, 0, 0.6)",
+  scrollbar: "#17191F",
   scrollbarHover: "#2E313A",
   pageIconSheet: "#2C2C2E",
   pageIconEdge: "#363638",
@@ -190,6 +192,7 @@ export type WebColorTokens = ColorTokens & {
  * `tokens.css`, rendered from these merged palettes. Surfaces are opaque; text, borders, hover
  * and selection are the ink at an opacity, so they read the same on every surface.
  */
+// Web keeps its pre-AMOLED surfaces: every mobile value deepened above is pinned here.
 export const webDarkOverrides = {
   background: "#0A0A0A",
   dialog: "#161616",
@@ -198,6 +201,7 @@ export const webDarkOverrides = {
   cardForeground: "#F5F5F5",
   popover: "#232323",
   popoverForeground: "#F5F5F5",
+  glassFill: "#2C2C2E",
   primary: "#F5F5F5",
   primaryHover: "#DBDBDB",
   primaryDisabled: "#F5F5F521",

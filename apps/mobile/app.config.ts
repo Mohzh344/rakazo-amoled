@@ -99,6 +99,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     }
   }
 
+  // Fork release builds (the fork's GitHub Actions workflow) carry no Expo project at all:
+  // strip upstream's owner, project id and OTA endpoint so the APK is fully standalone.
+  if (process.env.RAKAZO_FORK_RELEASE === "1" && !ownProjectId) {
+    result = detachUpstreamExpoProject(result);
+  }
+
   const rpId = passkeyRpId(process.env.EXPO_PUBLIC_API_URL);
   if (rpId) {
     // Native passkeys only work for domains the binary is associated with, so the app reads the

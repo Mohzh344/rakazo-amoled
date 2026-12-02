@@ -28,6 +28,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BotOrganizeModal } from "../components/inbox/bot-organize-modal";
+import { FloatingActions } from "../components/inbox/floating-actions";
 import { ActivitySection } from "../components/inbox/inbox-activity";
 import { InboxErrorState } from "../components/inbox/inbox-error-state";
 import { InboxFooter } from "../components/inbox/inbox-footer";
@@ -950,6 +951,14 @@ function Home({ embedded, onSelectSpace, onShareSelect }: InboxPaneProps & { emb
           </View>
         </CompactRowsContext.Provider>
       </SelectedChatContext.Provider>
+      {/* The floating quick actions float over the list; hidden in the share picker and split panes. */}
+      {hasSession && !onShareSelect && !embedded ? (
+        <FloatingActions
+          onNewBot={() => runCreateAction("bot")}
+          onNewGroup={() => runCreateAction("group")}
+          onSearch={() => router.push("/search")}
+        />
+      ) : null}
       {/* Keep Settings available even if the account details haven't loaded. */}
       {embedded && !onShareSelect ? <InboxFooter columnInsets={columnInsets} /> : null}
       {organizeChat && organizeTarget ? (

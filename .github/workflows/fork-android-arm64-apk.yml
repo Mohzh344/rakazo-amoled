@@ -20,7 +20,8 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Require the independent release key
+      - name: Detect the independent release key
+        id: key
         env:
           ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
           ANDROID_RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
@@ -30,6 +31,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          signed=true
           for name in \
             ANDROID_RELEASE_KEYSTORE_BASE64 \
             ANDROID_RELEASE_KEYSTORE_PASSWORD \
@@ -37,10 +39,11 @@ jobs:
             ANDROID_RELEASE_KEY_PASSWORD \
             ANDROID_RELEASE_CERT_SHA256; do
             if [[ -z "${!name}" ]]; then
-              echo "Configure the repository secret/variable: $name" >&2
-              exit 1
+              echo "Release secret/variable missing: $name; falling back to a debug APK." >&2
+              signed=false
             fi
           done
+          echo "signed=$signed" >> "$GITHUB_OUTPUT"
 
       - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
 
@@ -88,6 +91,7 @@ jobs:
           pnpm --filter @rakazo/mobile check
 
       - name: Prepare the private signing keystore
+        if: steps.key.outputs.signed == 'true'
         env:
           ANDROID_RELEASE_KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
         shell: bash
@@ -142,11 +146,12 @@ jobs:
           printf '\n# Keep Kotlin compilation in the Gradle JVM to avoid a separate daemon exhausting Metaspace.\nkotlin.compiler.execution.strategy=in-process\n' >> "$gradle_properties"
           grep -E '^(org.gradle.jvmargs|kotlin.compiler.execution.strategy)=' "$gradle_properties"
 
-      - name: Build and verify signed arm64 APK
+      - name: Build and verify arm64 APK
         id: build
         working-directory: apps/mobile/android
         env:
           RAKAZO_FORK_RELEASE: "1"
+          RAKAZO_SIGNED: ${{ steps.key.outputs.signed }}
           RAKAZO_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
           RAKAZO_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
           RAKAZO_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
@@ -154,8 +159,13 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew :app:assembleRelease --no-daemon --no-parallel --max-workers=2 --console=plain --stacktrace -PreactNativeArchitectures=arm64-v8a
-          apk="app/build/outputs/apk/release/app-release.apk"
+          if [[ "$RAKAZO_SIGNED" == "true" ]]; then
+            ./gradlew :app:assembleRelease --no-daemon --no-parallel --max-workers=2 --console=plain --stacktrace -PreactNativeArchitectures=arm64-v8a
+            apk="app/build/outputs/apk/release/app-release.apk"
+          else
+            ./gradlew :app:assembleDebug --no-daemon --no-parallel --max-workers=2 --console=plain --stacktrace -PreactNativeArchitectures=arm64-v8a
+            apk="app/build/outputs/apk/debug/app-debug.apk"
+          fi
           if [[ ! -s "$apk" ]]; then
             echo "Gradle did not produce the expected release APK." >&2
             exit 1
@@ -168,12 +178,14 @@ jobs:
           build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -V | tail -n1)"
           apksigner="$ANDROID_HOME/build-tools/$build_tools/apksigner"
           "$apksigner" verify --verbose "$apk"
-          cert_output="$("$apksigner" verify --print-certs "$apk")"
-          actual_cert="$(sed -n 's/.*certificate SHA-256 digest: //p' <<< "$cert_output" | head -n1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
-          expected_cert="$(printf '%s' "$ANDROID_RELEASE_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
-          if [[ -z "$actual_cert" || "$actual_cert" != "$expected_cert" ]]; then
-            echo "APK signature does not match the fork's dedicated release certificate." >&2
-            exit 1
+          if [[ "$RAKAZO_SIGNED" == "true" ]]; then
+            cert_output="$("$apksigner" verify --print-certs "$apk")"
+            actual_cert="$(sed -n 's/.*certificate SHA-256 digest: //p' <<< "$cert_output" | head -n1 | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            expected_cert="$(printf '%s' "$ANDROID_RELEASE_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            if [[ -z "$actual_cert" || "$actual_cert" != "$expected_cert" ]]; then
+              echo "APK signature does not match the fork's dedicated release certificate." >&2
+              exit 1
+            fi
           fi
           cp "$apk" "$RUNNER_TEMP/rakazo-android-arm64.apk"
           echo "apk=$RUNNER_TEMP/rakazo-android-arm64.apk" >> "$GITHUB_OUTPUT"

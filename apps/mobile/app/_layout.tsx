@@ -465,6 +465,8 @@ function LayoutContent() {
                         headerTintColor: navigationTheme.colors.text,
                         headerShadowVisible: false,
                         headerBackButtonDisplayMode: "minimal",
+                        // A consistent, gentle push animation keeps navigation feeling fluid.
+                        animation: "slide_from_right",
                         contentStyle: { backgroundColor: String(native.page) },
                       }}
                     >
