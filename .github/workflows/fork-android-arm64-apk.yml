@@ -163,8 +163,11 @@ jobs:
             ./gradlew :app:assembleRelease --no-daemon --no-parallel --max-workers=2 --console=plain --stacktrace -PreactNativeArchitectures=arm64-v8a
             apk="app/build/outputs/apk/release/app-release.apk"
           else
-            ./gradlew :app:assembleDebug --no-daemon --no-parallel --max-workers=2 --console=plain --stacktrace -PreactNativeArchitectures=arm64-v8a
-            apk="app/build/outputs/apk/debug/app-debug.apk"
+            # No upload keystore: build the release variant anyway. The Expo template signs it
+            # with the debug key by default, and only release embeds the JS bundle - a debug APK
+            # expects a Metro dev server and freezes on the splash screen without one.
+            ./gradlew :app:assembleRelease --no-daemon --no-parallel --max-workers=2 --console=plain --stacktrace -PreactNativeArchitectures=arm64-v8a
+            apk="app/build/outputs/apk/release/app-release.apk"
           fi
           if [[ ! -s "$apk" ]]; then
             echo "Gradle did not produce the expected release APK." >&2
