@@ -270,7 +270,7 @@ describe("bot authors after leaving a group", () => {
     ).toContain("Updated Ben");
   });
 
-  it("does not add a sender header in a direct chat", () => {
+  it("floats the agent's name over its first bubble in a direct chat", () => {
     expect(
       textFor(
         {
@@ -281,6 +281,6 @@ describe("bot authors after leaving a group", () => {
         },
         { groupId: undefined, showBotSenderName: false },
       ),
-    ).not.toContain("Ada");
+    ).toContain("Ada");
   });
 });

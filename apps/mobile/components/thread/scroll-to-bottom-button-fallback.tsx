@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet } from "react-native";
+import Animated, { useReducedMotion, ZoomIn, ZoomOut } from "react-native-reanimated";
 import { native, useMobileTokens } from "../../lib/native/native";
 import { NativeSymbol } from "../native/native-symbol";
 
@@ -12,24 +13,30 @@ export function ScrollToBottomButtonFallback({
   onPress,
 }: ScrollToBottomButtonProps) {
   const tokens = useMobileTokens();
+  const reducedMotion = useReducedMotion();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      onPress={onPress}
-      android_ripple={{ color: native.fillPressed, borderless: true, radius: 22 }}
-      style={({ pressed }) => [
-        styles.button,
-        {
-          backgroundColor: native.fill,
-          borderColor: native.fillPressed,
-          shadowColor: tokens.foreground,
-          opacity: pressed ? 0.6 : 1,
-        },
-      ]}
+    <Animated.View
+      entering={reducedMotion ? undefined : ZoomIn.duration(180).springify().damping(15)}
+      exiting={reducedMotion ? undefined : ZoomOut.duration(140)}
     >
-      <NativeSymbol ios="chevron.down" android="chevron-down" size={20} />
-    </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        onPress={onPress}
+        android_ripple={{ color: native.fillPressed, borderless: true, radius: 22 }}
+        style={({ pressed }) => [
+          styles.button,
+          {
+            backgroundColor: native.fill,
+            borderColor: native.fillPressed,
+            shadowColor: tokens.foreground,
+            opacity: pressed ? 0.6 : 1,
+          },
+        ]}
+      >
+        <NativeSymbol ios="chevron.down" android="chevron-down" size={20} />
+      </Pressable>
+    </Animated.View>
   );
 }
 

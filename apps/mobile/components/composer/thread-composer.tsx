@@ -51,6 +51,7 @@ import { useMobileTokens, useResolvedAppearance } from "../../lib/native/native"
 import type { ComposerSnapshot } from "../../lib/thread/send/thread-feedback";
 import { GlassSurface } from "../native/glass-surface";
 import { NativeSymbol } from "../native/native-symbol";
+import { PressableScale } from "../ui/pressable-scale";
 import { ComposerKeyboard } from "./composer-keyboard";
 import { ComposerMentionPicker } from "./composer-mention-picker";
 import { ModelChip, TrailingControls } from "./composer-model-chip";
@@ -514,7 +515,7 @@ export function ThreadComposer({
   }
 
   const sendButton = (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       accessibilityLabel={t`Send`}
       disabled={sendBlocked}
@@ -534,7 +535,7 @@ export function ThreadComposer({
           color={tokens.primaryForeground}
         />
       </GlassSurface>
-    </Pressable>
+    </PressableScale>
   );
 
   return (

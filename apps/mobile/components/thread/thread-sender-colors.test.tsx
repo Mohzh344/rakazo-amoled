@@ -174,10 +174,12 @@ it.each(["text", "image"] as const)("keeps per-bot sender colours on %s messages
 });
 
 it.each(["text", "image"] as const)(
-  "shows %s sender labels only when speakers need distinguishing",
+  "floats the %s sender's identity over the first bubble of each run",
   (kind) => {
+    // The agent's avatar and name float over the first bubble of its run in every chat,
+    // so its identity is always visible without reading the header.
     for (const { isGroup, speakerBotIds, expected } of [
-      { isGroup: false, speakerBotIds: ["bot-a", "bot-a"], expected: false },
+      { isGroup: false, speakerBotIds: ["bot-a", "bot-a"], expected: true },
       { isGroup: true, speakerBotIds: ["bot-a"], expected: true },
       { isGroup: false, speakerBotIds: ["bot-a", "bot-b"], expected: true },
     ]) {

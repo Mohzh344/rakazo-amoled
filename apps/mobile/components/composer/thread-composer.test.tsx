@@ -195,6 +195,14 @@ vi.mock("react-native", () => {
     },
   };
 });
+vi.mock("react-native-reanimated", () => ({
+  default: { createAnimatedComponent: (component: unknown) => component },
+  useAnimatedStyle: (style: () => unknown) => style(),
+  useReducedMotion: () => true,
+  useSharedValue: (value: number) => ({ value }),
+  withSpring: (value: number) => value,
+}));
+
 vi.mock("expo", () => ({
   requireOptionalNativeModule: () => ({}),
   requireNativeView:
@@ -1574,7 +1582,13 @@ describe("thread composer isolation", () => {
   );
 
   it("insets the call and send pills equally from the capsule's bottom and trailing edges", () => {
-    const style = (element: Element) => JSON.parse((element as HTMLElement).dataset.style!);
+    const style = (element: Element) => {
+      const parsed = JSON.parse((element as HTMLElement).dataset.style!);
+      // PressableScale layers its spring over the button's own style as an array.
+      return Array.isArray(parsed)
+        ? Object.assign({}, ...parsed.filter((entry) => entry && typeof entry === "object"))
+        : parsed;
+    };
     for (const label of ["Call", "Send"]) {
       if (label === "Send") type("Hello");
       const button = container.querySelector(`button[aria-label="${label}"]`)!;
@@ -1587,7 +1601,13 @@ describe("thread composer isolation", () => {
   });
 
   it("keeps right-to-left text clear of the call and send buttons", () => {
-    const style = (element: Element) => JSON.parse((element as HTMLElement).dataset.style!);
+    const style = (element: Element) => {
+      const parsed = JSON.parse((element as HTMLElement).dataset.style!);
+      // PressableScale layers its spring over the button's own style as an array.
+      return Array.isArray(parsed)
+        ? Object.assign({}, ...parsed.filter((entry) => entry && typeof entry === "object"))
+        : parsed;
+    };
     // Right-to-left text runs up to the field's trailing edge, right next to the pill.
     for (const [label, draft] of [
       ["Call", ""],

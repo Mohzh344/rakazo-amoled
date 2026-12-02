@@ -16,6 +16,7 @@ import type { ComponentProps } from "react";
 import { memo, useContext, useMemo, useState } from "react";
 import type { TextProps } from "react-native";
 import { Alert, Pressable, Text, View } from "react-native";
+import Animated, { FadeInDown, useReducedMotion } from "react-native-reanimated";
 import type { MobileBot, MobileMessage, MobileSnapshot } from "../../lib/api/mobile-types";
 import { blockText } from "../../lib/api/mobile-types";
 import { errorText } from "../../lib/api/user-error";
@@ -44,6 +45,7 @@ import { withUserBubble } from "../../lib/messages/user-bubble";
 import { useResolvedAppearance } from "../../lib/native/native";
 import { PageCard } from "../../lib/pages/page-card";
 import { botDisplayName, speakerColorFor } from "../../lib/thread/thread-message-text";
+import { BotAvatar } from "../bots/bot-avatar";
 import { AppConnectCard } from "../cards/AppConnectCard";
 import { AskActions } from "../cards/AskActions";
 import { AskReceiptView } from "../cards/ask-receipt";
@@ -627,6 +629,11 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
         : authorName;
     const speakerColor =
       message.role === "bot" ? speakerColorFor(bots, members, message.botId) : undefined;
+    const floatingSpeaker =
+      message.role === "bot" && speaker && !hideSenderLabel ? speaker : undefined;
+    const speakerBot = floatingSpeaker
+      ? bots?.find((candidate) => candidate.id === (message.botId ?? botId))
+      : undefined;
     const hasInlineImages = attachments.some(
       (group) => group.kind === "pictures" || isInlineImageBlock(group.attachment),
     );
@@ -638,11 +645,11 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
       paddingVertical: 12,
       gap: 8,
     } as const;
-    return (
+    const body = (
       <View style={hasInlineImages ? { maxWidth: "100%", gap: 8 } : bubbleStyle}>
-        {(showSpeaker && speaker) || caption ? (
+        {(!floatingSpeaker && showSpeaker && speaker) || caption ? (
           <View style={hasInlineImages ? bubbleStyle : undefined}>
-            {showSpeaker && speaker ? (
+            {!floatingSpeaker && showSpeaker && speaker ? (
               <Text
                 style={{ color: speakerColor ?? tokens.mutedForeground, ...typeScale.footnote }}
               >
@@ -768,12 +775,32 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
         ))}
       </View>
     );
+    return floatingSpeaker ? (
+      <View style={{ maxWidth: "100%", gap: 8 }}>
+        <FloatingSpeakerChip
+          name={floatingSpeaker}
+          color={speakerColor}
+          identity={message.botId ?? botId}
+          avatarSet={speakerBot?.avatarSet}
+          status={speakerBot?.status}
+        />
+        {body}
+      </View>
+    ) : (
+      body
+    );
   }
   const segments = messagePresentationSegments(message.blocks);
   const speaker =
     message.role === "bot" ? (botDisplayName(members, bots, message.botId) ?? botName) : authorName;
   const speakerColor =
     message.role === "bot" ? speakerColorFor(bots, members, message.botId) : undefined;
+  // The agent introduces itself on the first bubble of its run: a floating avatar and name.
+  const floatingSpeaker =
+    message.role === "bot" && speaker && !hideSenderLabel ? speaker : undefined;
+  const speakerBot = floatingSpeaker
+    ? bots?.find((candidate) => candidate.id === (message.botId ?? botId))
+    : undefined;
   const firstContent = segments.findIndex((segment) => segment.kind === "content");
   const choiceBlocks = message.blocks.filter(
     (block): block is Extract<MessageBlock, { kind: "choice" }> => block.kind === "choice",
@@ -787,13 +814,24 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
   );
   return (
     <View style={{ gap: 8, width: "100%" }}>
+      {floatingSpeaker ? (
+        <FloatingSpeakerChip
+          name={floatingSpeaker}
+          color={speakerColor}
+          identity={message.botId ?? botId}
+          avatarSet={speakerBot?.avatarSet}
+          status={speakerBot?.status}
+        />
+      ) : null}
       {segments.map((segment, index) => (
         <MessageTextCard
           key={`${message.id}-content-${index}`}
           message={{ ...message, blocks: segment.blocks }}
           outgoing={outgoing}
-          speaker={showSpeaker && index === firstContent ? speaker : undefined}
-          speakerColor={showSpeaker && index === firstContent ? speakerColor : undefined}
+          speaker={showSpeaker && !floatingSpeaker && index === firstContent ? speaker : undefined}
+          speakerColor={
+            showSpeaker && !floatingSpeaker && index === firstContent ? speakerColor : undefined
+          }
           actionProps={actionProps}
           doubleTapSurface={doubleTapSurface}
           userBubble={userBubble}
@@ -848,6 +886,65 @@ const MessageBubbleContent = memo(function MessageBubbleContent({
 });
 
 const OPEN_BOT_ACTION = "open-bot:";
+
+/**
+ * The agent's identity floats over its bubble: the live avatar and name in a pill that
+ * overlaps the first bubble of the run and drifts in with a soft spring.
+ */
+function FloatingSpeakerChip({
+  name,
+  color,
+  identity,
+  avatarSet,
+  status,
+}: {
+  name: string;
+  color?: string;
+  identity?: string;
+  avatarSet?: ComponentProps<typeof BotAvatar>["avatarSet"];
+  status?: string;
+}) {
+  const tokens = mobileTokens();
+  const reducedMotion = useReducedMotion();
+  return (
+    <Animated.View
+      entering={reducedMotion ? undefined : FadeInDown.duration(200).springify().damping(16)}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        alignSelf: "flex-start",
+        gap: 6,
+        marginStart: 10,
+        marginBottom: -11,
+        zIndex: 1,
+        backgroundColor: tokens.card,
+        borderColor: tokens.border,
+        borderRadius: 999,
+        borderWidth: 1,
+        paddingVertical: 2,
+        paddingStart: 2,
+        paddingEnd: 10,
+      }}
+    >
+      <BotAvatar
+        color={color ?? tokens.mutedForeground}
+        avatarSet={avatarSet}
+        identity={identity}
+        size={20}
+        status={status}
+      />
+      <Text
+        style={{
+          color: color ?? tokens.mutedForeground,
+          ...typeScale.footnote,
+          fontWeight: fontWeight.semibold,
+        }}
+      >
+        {name}
+      </Text>
+    </Animated.View>
+  );
+}
 
 function MessageTextCard({
   message,
@@ -909,6 +1006,10 @@ function MessageTextCard({
         paddingHorizontal: 14,
         paddingVertical: 9,
         borderRadius: 20,
+        // Incoming bubbles lift off the pure-black page with a hairline and a docked corner.
+        borderWidth: outgoing ? 0 : 1,
+        borderColor: tokens.border,
+        borderTopStartRadius: outgoing ? 20 : 6,
       }}
     >
       {speaker ? (
