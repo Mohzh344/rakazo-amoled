@@ -52,13 +52,15 @@ describe("thread scroll edges", () => {
     }
   });
 
-  it("preserves the Android tree and header", () => {
+  it("floats the header over the Android tree too", () => {
     Platform.OS = "android";
     const child = createElement("scroll-view");
     expect(ThreadScrollSurface({ children: child })).toBe(child);
-    expect(threadHeaderFloats()).toBe(false);
+    expect(threadHeaderFloats()).toBe(true);
     expect(threadEdgeOptions()).toEqual({
-      headerTransparent: false,
+      headerTransparent: true,
+      headerStyle: { backgroundColor: "transparent" },
+      headerShadowVisible: false,
       scrollEdgeEffects: threadScrollEdgeEffects,
     });
   });

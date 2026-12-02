@@ -1,4 +1,3 @@
-import { Platform } from "react-native";
 import { THREAD_COLUMN_GUTTER } from "../../messages/message-presentation";
 
 // Inversion can spread a side edge's tint across the entire message list.
@@ -36,7 +35,9 @@ export function threadHeaderClearance(headerHeight: number) {
 }
 
 export function threadHeaderFloats() {
-  return Platform.OS === "ios";
+  // The chat header floats above the messages on every platform: a transparent bar with the
+  // title capsule hovering over the thread, and a fade eating the messages that scroll under.
+  return true;
 }
 
 export function threadEdgeOptions() {

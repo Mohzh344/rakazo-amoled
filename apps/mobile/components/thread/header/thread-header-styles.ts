@@ -15,6 +15,12 @@ export function createThreadHeaderStyles() {
       paddingStart: 14,
       paddingEnd: 10,
       borderRadius: 999,
+      // The capsule casts a soft shadow on the messages scrolling under it.
+      shadowColor: tokens.foreground,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.25,
+      shadowRadius: 12,
+      elevation: 6,
     },
     titleCapsuleFill: {
       backgroundColor: tokens.glassFill,
